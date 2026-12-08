@@ -1,1 +1,90 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tránsito - OnDeVoy Córdoba</title>
+<style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+  body { background: #f2f2f2; color: #1a1a1a; }
+  header { background: #111; color: #fff; padding: 16px; position: sticky; top: 0; }
+  header a { color: #fff; text-decoration: none; font-size: 14px; opacity: .8; }
+  header h1 { font-size: 22px; margin-top: 6px; }
+  header p { font-size: 13px; opacity: .7; margin-top: 4px; }
+  .meta { padding: 12px 16px; font-size: 13px; color: #555; display: flex; justify-content: space-between; gap: 10px; }
+  .meta button { border: 1px solid #111; background: #fff; padding: 6px 12px; border-radius: 20px; cursor: pointer; }
+  #lista { padding: 0 16px 24px; display: flex; flex-direction: column; gap: 12px; }
+  .card { background: #fff; border-radius: 14px; padding: 14px; box-shadow: 0 2px 8px rgba(0,0,0,.06); border-left: 5px solid #e67e22; }
+  .card .calle { font-weight: 700; font-size: 16px; }
+  .card .motivo { margin-top: 6px; font-size: 14px; color: #333; }
+  .card .detalle { margin-top: 6px; font-size: 13px; color: #666; line-height: 1.4; }
+  .card .fechas { margin-top: 10px; font-size: 12px; color: #888; }
+  .vacio, .error, .cargando { background: #fff; border-radius: 14px; padding: 20px; text-align: center; color: #666; font-size: 14px; }
+</style>
+</head>
+<body>
 
+<header>
+  <a href="index.html">← Volver a OnDeVoy</a>
+  <h1>🚧 Tránsito - Córdoba Capital</h1>
+  <p>Obras en calzada - posible afectación al tránsito</p>
+</header>
+
+<div class="meta">
+  <span id="actualizado">Actualizando...</span>
+  <button onclick="cargar()">Actualizar</button>
+</div>
+
+<div id="lista">
+  <div class="cargando">Buscando obras en calzada en Capital...</div>
+</div>
+
+<script>
+async function cargar() {
+  const lista = document.getElementById('lista');
+  const actualizado = document.getElementById('actualizado');
+  lista.innerHTML = '<div class="cargando">Buscando obras en calzada en Capital...</div>';
+
+  try {
+    const res = await fetch('/api/transito.js');
+    const data = await res.json();
+
+    if (data.error) throw new Error(data.detail || data.error);
+
+    const items = data.features || [];
+    actualizado.textContent = `Actualizado: ${new Date(data.actualizado).toLocaleString('es-AR')} · ${items.length} eventos`;
+
+    if (items.length === 0) {
+      lista.innerHTML = '<div class="vacio">No hay obras en calzada con afectación al tránsito en este momento en Córdoba Capital.</div>';
+      return;
+    }
+
+    lista.innerHTML = items.map(f => {
+      const a = f.attributes || {};
+      // Buscamos los nombres que vengan en el ArcGIS, sin inventar
+      const calle = a.Calle || a.Direccion || a.DIRECCION || a.Ubicacion || a.UBICACION || 'Calle no especificada';
+      const motivo = a.Motivo || a.Tipo || a.TIPO || a.Tipo_Corte || 'Obras en calzada';
+      const detalle = a.Detalle || a.Descripcion || a.Observaciones || a.OBSERVACIONES || '';
+      const inicio = a.Fecha_Inicio_Prevista || a.Fecha_Inicio || '';
+      const fin = a.Fecha_Fin_Prevista || a.Fecha_Fin || '';
+      const localidad = a.Localidad || a.LOCALIDAD || 'Córdoba Capital';
+
+      return `
+        <div class="card">
+          <div class="calle">${calle}</div>
+          <div class="motivo">🚧 ${motivo}</div>
+          ${detalle ? `<div class="detalle">${detalle}</div>` : ''}
+          <div class="fechas">${localidad} ${inicio ? `· Desde: ${new Date(inicio).toLocaleString('es-AR')}` : ''} ${fin ? `· Hasta: ${new Date(fin).toLocaleString('es-AR')}` : ''}</div>
+        </div>
+      `;
+    }).join('');
+
+  } catch (e) {
+    lista.innerHTML = `<div class="error">No se pudo traer el tránsito en vivo.<br>${e.message}</div>`;
+  }
+}
+
+cargar();
+</script>
+</body>
+</html>
