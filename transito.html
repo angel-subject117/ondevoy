@@ -13,8 +13,10 @@
   .meta { padding: 12px 16px; font-size: 13px; color: #555; }
   #lista { padding: 0 16px 24px; display: flex; flex-direction: column; gap: 12px; }
   .card { background: #fff; border-radius: 14px; padding: 14px; border-left: 5px solid #e67e22; }
-  .card b { font-size: 15px; }
-  .linea { font-size: 13px; color: #444; margin-top: 4px; word-break: break-word; }
+  .calle { font-weight: 700; font-size: 17px; }
+  .barrio { font-size: 13px; color: #666; margin-top: 4px; }
+  .motivo { font-size: 14px; color: #333; margin-top: 8px; }
+  .fechas { font-size: 12px; color: #888; margin-top: 10px; }
   .vacio { background: #fff; padding: 20px; border-radius: 14px; text-align: center; color: #666; }
 </style>
 </head>
@@ -25,8 +27,7 @@
   <p>Obras en calzada - posible afectación al tránsito</p>
 </header>
 <div class="meta" id="actualizado">Cargando...</div>
-<div id="lista"><div class="vacio">Buscando obras en calzada...</div></div>
-
+<div id="lista"><div class="vacio">Buscando obras en avenidas...</div></div>
 <script>
 async function cargar() {
   var lista = document.getElementById('lista');
@@ -35,33 +36,27 @@ async function cargar() {
     var res = await fetch('/api/transito.js');
     var data = await res.json();
     if (data.error) { throw new Error(data.detail || data.error); }
-    var items = data.features || [];
-    actualizado.textContent = 'Actualizado: ' + new Date(data.actualizado).toLocaleString('es-AR') + ' - ' + items.length + ' eventos';
-
+    var items = data.eventos || [];
+    actualizado.textContent = 'Actualizado: ' + new Date(data.actualizado).toLocaleString('es-AR') + ' - ' + items.length + ' eventos en avenidas';
     if (items.length === 0) {
-      lista.innerHTML = '<div class="vacio">No hay obras en calzada en este momento.</div>';
+      lista.innerHTML = '<div class="vacio">No hay obras en avenidas con posible afectación al tránsito en este momento.</div>';
       return;
     }
-
     var html = '';
     for (var i = 0; i < items.length; i++) {
-      var a = items[i].attributes || {};
+      var e = items[i];
+      var inicio = e.inicio ? new Date(e.inicio).toLocaleString('es-AR') : '';
+      var fin = e.fin ? new Date(e.fin).toLocaleString('es-AR') : '';
       html += '<div class="card">';
-      html += '<b>Obra ' + (i + 1) + '</b>';
-      for (var key in a) {
-        var val = a[key];
-        if (val === null || val === '') continue;
-        if (typeof val === 'number' && val > 1000000000000) {
-          val = new Date(val).toLocaleString('es-AR');
-        }
-        html += '<div class="linea"><b>' + key + ':</b> ' + val + '</div>';
-      }
+      html += '<div class="calle">' + e.calle + ' ' + e.numero + '</div>';
+      html += '<div class="barrio">Barrios: ' + e.barrios + '</div>';
+      html += '<div class="motivo">' + e.causante + ' - ' + e.subcausante + ' - Estado: ' + e.estado + '</div>';
+      html += '<div class="fechas">Desde: ' + inicio + ' - Hasta: ' + fin + ' - Duración: ' + e.duracion + ' hs</div>';
       html += '</div>';
     }
     lista.innerHTML = html;
-
-  } catch (e) {
-    lista.innerHTML = '<div class="vacio">Error: ' + e.message + '</div>';
+  } catch (err) {
+    lista.innerHTML = '<div class="vacio">Error: ' + err.message + '</div>';
   }
 }
 cargar();
