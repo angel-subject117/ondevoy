@@ -57,13 +57,16 @@ a.card-link{text-decoration:none;display:block;color:inherit}
 <main class="main">
   <div class="title-row"><div class="title"><h1>Panel de Servicios de Córdoba</h1><p>Consulta en tiempo real el estado de los servicios públicos de la ciudad. Actualizado hoy,<br><span id="fecha-dinamica">cargando...</span> • OnDeVoy</p></div><div class="location-badge">📍 Córdoba, Argentina</div></div>
   <div class="services-box">
-    <div class="services-header"><h2>Servicios Disponibles</h2><div class="meta">7 servicios • Actualizaciones en vivo</div></div>
+    <div class="services-header"><h2>Servicios Disponibles</h2><div class="meta">8 servicios • Actualizaciones en vivo</div></div>
     <div class="grid">
       <a href="./epec.html" class="card-link"><div class="card"><div class="card-icon">💡</div><h3>EPEC</h3><div class="sub">Electricidad</div><div class="badge badge-orange">⚠️ Cortes programados</div><div class="info">3 cortes activos • Zona Nueva Córdoba<br><small>Actualizado: hace 12 min</small></div></div></a>
       <a href="./aguas.html" class="card-link"><div class="card"><div class="card-icon">💧</div><h3 style="font-size:19px">Aguas Cordobesas</h3><div class="sub">Agua</div><div class="badge badge-blue">💧 Cortes de agua</div><div class="info">Sin cortes en Centro • 1 corte en Alta Córdoba<br><small>Actualizado: hace 25 min</small></div></div></a>
       <a href="./cpcs.html" class="card-link"><div class="card"><div class="card-icon">🏛️</div><h3>CPCs</h3><div class="sub" style="font-size:12px">Centros de Participación Comunal</div><div class="badge badge-blue">📍 17 CPCs activos</div><div class="info">Horarios, direcciones y turnos MiDocta<br><small>Sin reportes hoy • Ver todos</small></div></div></a>
       <a href="./hospitales.html" class="card-link"><div class="card"><div class="card-icon">➕</div><h3>Hospitales</h3><div class="sub">Salud Pública</div><div class="badge badge-green">✚ Turnos hospitales</div><div class="info">Turnos disponibles • Hospital Córdoba<br><small>Guardia: Activa 24hs</small></div></div></a>
       <a href="./colectivos.html" class="card-link"><div class="card"><div class="card-icon">🚌</div><h3>Transporte</h3><div class="sub">Transporte Urbano</div><div class="badge badge-blue">🚌 Mi bondi</div><div class="info">Línea 25 • 8 min | Línea 600 • 12 min<br><small>Frecuencia actualizada</small></div></div></a>
+
+      <!-- TRÁNSITO - NUEVA - OBRAS EN AVENIDAS -->
+      <a href="./transito.html" class="card-link"><div class="card"><div class="card-icon">🚧</div><h3>Tránsito</h3><div class="sub">Obras en Avenidas</div><div class="badge badge-orange">🚧 Obras en calzada</div><div class="info" id="transito-info">Cargando obras en avenidas...<br><small id="transito-actualizado">Actualizado: hoy • Ver todas</small></div></div></a>
 
             <!-- FARMACIAS DE TURNO - NUEVA 6ta - ARRIBA DE CLIMA -->
       <a href="./farmacias.html" class="card-link"><div class="card"><div class="card-icon">💊</div><h3>Farmacias</h3><div class="sub">Farmacias de Turno</div><div class="badge badge-green">💊 24HS - Turno Hoy</div><div class="info" id="farmacias-info">85 farmacias de turno hoy<br>Centro: 12 • Nueva Cba: 8 • Alberdi: 6<br><small id="farmacias-actualizado">Actualizado: hoy • Ver mapa y contacto</small></div></div></a>
@@ -97,7 +100,6 @@ async function cargarClimaIndex(){
     if(c.estado.includes('Lluvia') || c.estado.includes('Llovizna') || c.estado.includes('Chubasco')) icono = '🌧️';
     if(c.estado.includes('Tormenta')) icono = '⛈️';
     if(c.estado.includes('Niebla')) icono = '🌫️';
-
     document.getElementById('clima-icono').textContent = icono;
     document.getElementById('clima-temp').textContent = c.temp + '°C';
     document.getElementById('clima-info').innerHTML = `☁️ ${c.estado}<br>💨 Humedad ${c.humedad}% • Viento ${c.viento} km/h<br><small id="clima-maxmin">Hoy Máx ${j.hoy.max}° • Mín ${j.hoy.min}° • ST ${c.sensacion}°</small>`;
@@ -105,6 +107,27 @@ async function cargarClimaIndex(){
 }
 cargarClimaIndex();
 setInterval(cargarClimaIndex, 300000);
+
+// TRÁNSITO EN TIEMPO REAL - lee /api/transito.js
+async function cargarTransitoIndex(){
+  try{
+    const r = await fetch('/api/transito.js');
+    const j = await r.json();
+    const eventos = j.eventos || [];
+    const el = document.getElementById('transito-info');
+    const act = document.getElementById('transito-actualizado');
+    if(!el) return;
+    if(eventos.length === 0){
+      el.innerHTML = 'Sin obras en avenidas en este momento<br><small>Actualizado: hoy • Ver todas</small>';
+      return;
+    }
+    const primera = eventos[0];
+    const calle1 = (primera.calle || '') + ' ' + (primera.numero || '');
+    el.innerHTML = eventos.length + ' obras en avenidas • ' + calle1 + '<br><small>Actualizado: hoy • Ver todas</small>';
+  }catch(e){ console.log('transito error', e); }
+}
+cargarTransitoIndex();
+setInterval(cargarTransitoIndex, 300000);
 </script>
 </body>
 </html>
