@@ -1,51 +1,70 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tránsito - OnDeVoy Córdoba</title>
+<style>
+  body { background: #f2f2f2; font-family: system-ui, sans-serif; margin: 0; }
+  header { background: #111; color: #fff; padding: 16px; }
+  header a { color: #fff; text-decoration: none; font-size: 14px; }
+  header h1 { font-size: 22px; margin: 6px 0 0; }
+  header p { font-size: 13px; opacity: .7; margin: 4px 0 0; }
+  .meta { padding: 12px 16px; font-size: 13px; color: #555; }
+  #lista { padding: 0 16px 24px; display: flex; flex-direction: column; gap: 12px; }
+  .card { background: #fff; border-radius: 14px; padding: 14px; border-left: 5px solid #e67e22; }
+  .card b { font-size: 15px; }
+  .linea { font-size: 13px; color: #444; margin-top: 4px; word-break: break-word; }
+  .vacio { background: #fff; padding: 20px; border-radius: 14px; text-align: center; color: #666; }
+</style>
+</head>
+<body>
+<header>
+  <a href="index.html">← Volver a OnDeVoy</a>
+  <h1>Tránsito - Córdoba Capital</h1>
+  <p>Obras en calzada - posible afectación al tránsito</p>
+</header>
+<div class="meta" id="actualizado">Cargando...</div>
+<div id="lista"><div class="vacio">Buscando obras en calzada...</div></div>
+
 <script>
 async function cargar() {
-  const lista = document.getElementById('lista');
-  const actualizado = document.getElementById('actualizado');
-  lista.innerHTML = '<div class="cargando">Buscando obras en calzada en Capital...</div>';
-
+  var lista = document.getElementById('lista');
+  var actualizado = document.getElementById('actualizado');
   try {
-    const res = await fetch('/api/transito.js');
-    const data = await res.json();
-    if (data.error) throw new Error(data.detail || data.error);
-
-    const items = data.features || [];
-    actualizado.textContent = `Actualizado: ${new Date(data.actualizado).toLocaleString('es-AR')} · ${items.length} eventos`;
+    var res = await fetch('/api/transito.js');
+    var data = await res.json();
+    if (data.error) { throw new Error(data.detail || data.error); }
+    var items = data.features || [];
+    actualizado.textContent = 'Actualizado: ' + new Date(data.actualizado).toLocaleString('es-AR') + ' - ' + items.length + ' eventos';
 
     if (items.length === 0) {
-      lista.innerHTML = '<div class="vacio">No hay obras en calzada con afectación al tránsito en este momento en Córdoba Capital.</div>';
+      lista.innerHTML = '<div class="vacio">No hay obras en calzada en este momento.</div>';
       return;
     }
 
-    lista.innerHTML = items.map(f => {
-      const a = f.attributes || {};
-
-      // Mostramos TODOS los campos que vengan, sin adivinar nombres
-      const filas = Object.entries(a)
-        .filter(([k, v]) => v !== null && v !== "" && v !== 0)
-        .map(([k, v]) => {
-          let valor = v;
-          // Si es fecha en milisegundos de ArcGIS, la hacemos linda
-          if (typeof v === 'number' && v > 1000000000000) {
-            valor = new Date(v).toLocaleString('es-AR');
-          }
-          return `<div class="detalle"><b>${k}:</b> ${valor}</div>`;
-        }).join('');
-
-      // Título: buscamos el primer campo que parezca calle / dirección / zona, si no, ponemos el primero
-      const titulo = a.Calle || a.Direccion || a.DIRECCION || a.CALLE || a.Zona || a.ZONA || a.Barrio || a.BARRIO || a.Domicilio || a.Ubicacion || 'Obra en calzada';
-
-      return `
-        <div class="card">
-          <div class="calle">🚧 ${titulo}</div>
-          ${filas}
-        </div>
-      `;
-    }).join('');
+    var html = '';
+    for (var i = 0; i < items.length; i++) {
+      var a = items[i].attributes || {};
+      html += '<div class="card">';
+      html += '<b>Obra ' + (i + 1) + '</b>';
+      for (var key in a) {
+        var val = a[key];
+        if (val === null || val === '') continue;
+        if (typeof val === 'number' && val > 1000000000000) {
+          val = new Date(val).toLocaleString('es-AR');
+        }
+        html += '<div class="linea"><b>' + key + ':</b> ' + val + '</div>';
+      }
+      html += '</div>';
+    }
+    lista.innerHTML = html;
 
   } catch (e) {
-    lista.innerHTML = `<div class="error">No se pudo traer el tránsito en vivo.<br>${e.message}</div>`;
+    lista.innerHTML = '<div class="vacio">Error: ' + e.message + '</div>';
   }
 }
 cargar();
 </script>
+</body>
+</html>
